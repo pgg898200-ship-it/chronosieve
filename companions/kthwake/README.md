@@ -20,6 +20,18 @@ On a held-out Azure code-serving trace with 4,096 modeled individual-rate subscr
 
 [Run the three-in-20-ms rule in Compiler Explorer](https://godbolt.org/z/no6T73qfr). Edit the arrival count or the window and rerun the C++17 example to see the callback times.
 
+**Run the Linux x86-64 CLI without a compiler.** This standalone build includes the stdin streaming fix from [source commit 35bb2cb](https://github.com/pgg898200-ship-it/chronosieve/tree/35bb2cbec1fdfe6e31addb85ce2d7b9e247b439e/companions/kthwake). It requires glibc 2.34 or newer and libstdc++ providing `GLIBCXX_3.4.32` and `CXXABI_1.3.13`. In a new directory, download, verify, and run the three-in-20-ms rule:
+
+```sh
+curl -fLO https://raw.githubusercontent.com/pgg898200-ship-it/chronosieve/0b6cac4a2a3262e7e912b0aeb6fae89b806d8a60/companions/kthwake/downloads/cli-35bb2cb/kthwake-linux-x86_64 &&
+printf '%s  %s\n' d9c25b40778b512aa31dbd879cf38ec21662f294cb4d201844cfb75d561dc35a kthwake-linux-x86_64 | sha256sum -c - &&
+chmod +x kthwake-linux-x86_64 &&
+printf '3,20\n' > guards.csv &&
+printf '100,2\n105,1\n' | ./kthwake-linux-x86_64 --idle guards.csv -
+```
+
+Rule 0 turns on at 105 ms and clears at 120 ms when the input closes. To rebuild the executable from the linked source, run `g++ -std=c++17 -O3 -DNDEBUG -s -Iinclude src/main.cpp -o kthwake-linux-x86_64` in `companions/kthwake`. The published build used Debian GCC 14.2.0-19.
+
 **Run the native example.** With Make and a C++17 compiler, clone the release branch and run the bundled trace.
 
 ```sh
@@ -39,7 +51,7 @@ The example applies two arrivals at 100 ms and one at 105 ms. The three-in-20-ms
 # {"t":120,"id":0,"active":false}
 ```
 
-Omit `--idle` to compare snapshots only at supplied ticks. In a build from this branch, pass `-` for the tick file to stream from standard input. Send a newline after each tick. The CLI flushes its changes before waiting for the next row, so a producer can read a response while keeping stdin open. A tick with no changes emits no row. In `--idle` mode, a later tick or end of input advances logical time during silence. The CLI writes JSONL, accepts integer CSV or whitespace-delimited inputs and reports malformed rows on stderr.
+Omit `--idle` to compare snapshots only at supplied ticks. Pass `-` for the tick file to stream from standard input. Send a newline after each tick. The CLI flushes its changes before waiting for the next row, so a producer can read a response while keeping stdin open. A tick with no changes emits no row. In `--idle` mode, a later tick or end of input advances logical time during silence. The CLI writes JSONL, accepts integer CSV or whitespace-delimited inputs and reports malformed rows on stderr.
 
 The Python [rolling budget example](examples/rolling_budget.py) shows how an ordered stream of weighted token charges crosses a rolling threshold and when it clears.
 
@@ -94,7 +106,7 @@ assert ix.next_expiry() is None
 
 From a checkout, run `python examples/asyncio_scheduler.py` for the live example. It arms one timer per stream, reuses it while its deadline holds, and handles event-loop delays by emitting intervening transitions at their logical times. The Python binding materializes tuples for the changed subscribers. The native benchmark measures C++ callbacks.
 
-All five release files and their checksums are available from [the versioned download directory](https://github.com/pgg898200-ship-it/chronosieve/tree/f6df7cdb54362fea22003a814ac83fcc7b179a8f/companions/kthwake/downloads/v0.1.0). The [prebuilt Linux x86-64 CLI](https://raw.githubusercontent.com/pgg898200-ship-it/chronosieve/f6df7cdb54362fea22003a814ac83fcc7b179a8f/companions/kthwake/downloads/v0.1.0/kthwake-linux-x86_64) has [published SHA-256 checksums](https://raw.githubusercontent.com/pgg898200-ship-it/chronosieve/f6df7cdb54362fea22003a814ac83fcc7b179a8f/companions/kthwake/downloads/v0.1.0/SHA256SUMS). It requires glibc ≥2.34 and libstdc++ with GLIBCXX_3.4.32. The source build uses the host toolchain.
+All five release files and their checksums are available from [the versioned download directory](https://github.com/pgg898200-ship-it/chronosieve/tree/f6df7cdb54362fea22003a814ac83fcc7b179a8f/companions/kthwake/downloads/v0.1.0). The [original 0.1.0 Linux x86-64 CLI](https://raw.githubusercontent.com/pgg898200-ship-it/chronosieve/f6df7cdb54362fea22003a814ac83fcc7b179a8f/companions/kthwake/downloads/v0.1.0/kthwake-linux-x86_64) has [published SHA-256 checksums](https://raw.githubusercontent.com/pgg898200-ship-it/chronosieve/f6df7cdb54362fea22003a814ac83fcc7b179a8f/companions/kthwake/downloads/v0.1.0/SHA256SUMS). It requires glibc ≥2.34 and libstdc++ with GLIBCXX_3.4.32. The source build uses the host toolchain.
 
 ## Time and delivery contract
 
