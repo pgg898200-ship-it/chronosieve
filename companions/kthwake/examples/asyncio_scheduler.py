@@ -23,7 +23,16 @@ class WakeStream:
 
     def _step(self, now, count):
         for rule, active in self.index.step(now, count):
-            self.on_change(now, rule, active)
+            try:
+                self.on_change(now, rule, active)
+            except Exception as error:
+                self.loop.call_exception_handler({
+                    "message": "KthWake change callback failed",
+                    "exception": error,
+                    "rule": rule,
+                    "time_ns": now,
+                    "active": active,
+                })
 
     def _update(self, now, count):
         # Expiries strictly before the incoming tick belong to earlier snapshots.

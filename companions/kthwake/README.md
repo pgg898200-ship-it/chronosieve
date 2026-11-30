@@ -104,7 +104,7 @@ assert ix.step(120) == [(0, False)]
 assert ix.next_expiry() is None
 ```
 
-From a checkout, run `python examples/asyncio_scheduler.py` for the live example. It arms one timer per stream, reuses it while its deadline holds, and handles event-loop delays by emitting intervening transitions at their logical times. The Python binding materializes tuples for the changed subscribers. The native benchmark measures C++ callbacks.
+From a checkout, run `python examples/asyncio_scheduler.py` for the live example. It arms one timer per stream, reuses it while its deadline holds, and handles event-loop delays by emitting intervening transitions at their logical times. If a change callback raises an ordinary exception, the example reports the error, rule ID, state and logical timestamp to the asyncio exception handler. It continues delivering other changes and scheduling idle expiries. Each callback receives one attempt. The Python binding materializes tuples for the changed subscribers. The native benchmark measures C++ callbacks.
 
 All five release files and their checksums are available from [the versioned download directory](https://github.com/pgg898200-ship-it/chronosieve/tree/f6df7cdb54362fea22003a814ac83fcc7b179a8f/companions/kthwake/downloads/v0.1.0). The [original 0.1.0 Linux x86-64 CLI](https://raw.githubusercontent.com/pgg898200-ship-it/chronosieve/f6df7cdb54362fea22003a814ac83fcc7b179a8f/companions/kthwake/downloads/v0.1.0/kthwake-linux-x86_64) has [published SHA-256 checksums](https://raw.githubusercontent.com/pgg898200-ship-it/chronosieve/f6df7cdb54362fea22003a814ac83fcc7b179a8f/companions/kthwake/downloads/v0.1.0/SHA256SUMS). It requires glibc ≥2.34 and libstdc++ with GLIBCXX_3.4.32. The source build uses the host toolchain.
 
