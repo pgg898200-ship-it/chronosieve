@@ -6,10 +6,12 @@ import json
 import os
 import platform
 import re
+import stat
 import statistics
 import subprocess
 import tempfile
 from collections import defaultdict
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +38,29 @@ def summarize(rows):
         print(f"{name:18} {size:>8} {method:>16}  {us:>9.3f} us/step"
               f"  p99 {median('p99_ns') / 1000:9.3f} us"
               f"  build {median('build_ns') / 1e6:8.2f} ms", flush=True)
+
+
+@contextmanager
+def report_output(path):
+    destination = path.resolve()
+    try:
+        mode = destination.stat().st_mode
+    except FileNotFoundError:
+        mode = None
+    if mode is not None and not stat.S_ISREG(mode):
+        # Devices and pipes are streams, so keep their existing write behavior.
+        with destination.open("w") as out:
+            yield out
+        return
+    if mode is not None and not os.access(destination, os.W_OK):
+        raise PermissionError(f"Cannot write report: {destination}")
+    with tempfile.TemporaryDirectory(dir=destination.parent) as work:
+        staged = Path(work) / "report.jsonl"
+        with staged.open("w") as out:
+            yield out
+        if mode is not None:
+            staged.chmod(stat.S_IMODE(mode) & 0o777)
+        staged.replace(destination)
 
 
 def main():
@@ -69,7 +94,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         exe = Path(d) / "bench"
         subprocess.run([cxx, *FLAGS, str(BENCH / "bench.cpp"), "-o", str(exe)], check=True)
-        with args.out.open("w") as out:
+        with report_output(args.out) as out:
             out.write(json.dumps(meta) + "\n")
             for size in args.sizes:
                 for shape in args.shapes:
