@@ -10,6 +10,8 @@ From the repository root, use Python 3 and GCC or Clang.
 python3 bench/run.py --out /tmp/kthwake-results.jsonl --steps 2048 --reps 5
 ```
 
+The runner prints a summary after each workload. It publishes the JSONL file once every requested workload succeeds. If a later workload fails, an existing report at `--out` remains available in full.
+
 Linux runs pin all implementations to the first available logical CPU. Pass `--cpu N` to choose another allowed CPU. Native tuning targets the host CPU. The first JSONL record includes CPU, compiler, flags and SHA-256 of the benchmark and kernel sources. Subsequent records give elapsed time, build time, p50 and p99 step latency in nanoseconds, input counts, output count and digest for every repetition. Compute throughput as `ticks * 1e9 / elapsed_ns`. Each tick includes two steady-clock calls. The elapsed timer also includes sample recording and loop overhead. For very short calls timer resolution and overhead are material. Construction timing includes index construction and excludes generation, process startup, destruction and checking.
 
 To supply your own trace and guard inventory, use whitespace-separated nonnegative decimal integers. Each guard row contains `k window`; each trace row contains `now arrivals`. Custom runs require positive guards, strictly increasing tick times, and a cumulative number of arrivals that fits in uint64. The rank comparator allocates one timestamp per occurrence up to the largest k. Choose sizes that fit available memory.

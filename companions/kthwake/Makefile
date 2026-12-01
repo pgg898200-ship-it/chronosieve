@@ -16,6 +16,7 @@ test: build/test build/kthwake build/timers
 	python3 tests/cli.py ./build/kthwake
 	python3 tests/timerbench.py ./build/timers
 	python3 tests/replay_inputs.py
+	python3 tests/synthetic_report.py
 example: build/kthwake
 	./build/kthwake --idle examples/guards.csv examples/ticks.csv
 clean:
